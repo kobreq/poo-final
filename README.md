@@ -63,216 +63,206 @@ Os testes unitários cobrem a permanência do número anônimo na sessão, a pub
 
 ## Diagramas UML
 
-Os blocos PlantUML abaixo podem ser copiados para um renderizador PlantUML.
+Os diagramas abaixo usam Mermaid e são renderizados diretamente pelo GitHub.
 
 ### Diagrama de classes
 
-```plantuml
-@startuml
-skinparam classAttributeIconSize 0
+```mermaid
+classDiagram
+    class User {
+        -Long id
+        -String username
+        -String email
+        -String passwordHash
+        -LocalDateTime createdAt
+        +register()
+        +createThread()
+        +reply()
+    }
+    class Category {
+        -Long id
+        -String name
+        -String slug
+        -String description
+    }
+    class Thread {
+        -Long id
+        -String title
+        -String content
+        -LocalDateTime createdAt
+        -LocalDateTime updatedAt
+        +updateContent()
+    }
+    class Reply {
+        -Long id
+        -String content
+        -Integer anonymousNumber
+        -LocalDateTime createdAt
+        -LocalDateTime updatedAt
+        +updateContent()
+        +getAuthorName() String
+    }
+    class AnonymousNumberService {
+        +getNumber(session) int
+    }
+    class UserService {
+        +register(username, email, password) User
+        +findByLogin(login) User
+        +loadUserByUsername(login) UserDetails
+    }
+    class ThreadService {
+        +findAll(categorySlug) List~Thread~
+        +create(title, content, categoryId, user) Thread
+        +update(id, title, content, categoryId, user)
+        +delete(id, user)
+    }
+    class ReplyService {
+        +findByThread(threadId) List~Reply~
+        +create(threadId, content, user, anonymousNumber) Reply
+    }
+    class CategoryService
+    class ForumApiController
+    class AuthController
+    class ThreadController
+    class RegistrationForm
+    class ThreadForm
+    class ReplyForm
+    class ThreadResponse
+    class ReplyResponse
+    class UserResponse
+    class UserRepository {
+        <<interface>>
+    }
+    class CategoryRepository {
+        <<interface>>
+    }
+    class ThreadRepository {
+        <<interface>>
+    }
+    class ReplyRepository {
+        <<interface>>
+    }
 
-class User {
-  - id: Long
-  - username: String
-  - email: String
-  - passwordHash: String
-  - createdAt: LocalDateTime
-  + register()
-  + createThread()
-  + reply()
-}
-
-class Category {
-  - id: Long
-  - name: String
-  - slug: String
-  - description: String
-}
-
-class Thread {
-  - id: Long
-  - title: String
-  - content: String
-  - createdAt: LocalDateTime
-  - updatedAt: LocalDateTime
-  + updateContent()
-}
-
-class Reply {
-  - id: Long
-  - content: String
-  - anonymousNumber: Integer
-  - createdAt: LocalDateTime
-  - updatedAt: LocalDateTime
-  + updateContent()
-  + getAuthorName(): String
-}
-
-class AnonymousNumberService {
-  + getNumber(session): int
-}
-class UserService {
-  + register(username, email, password): User
-  + findByLogin(login): User
-  + loadUserByUsername(login): UserDetails
-}
-class ThreadService {
-  + findAll(categorySlug): List<Thread>
-  + create(title, content, categoryId, user): Thread
-  + update(id, title, content, categoryId, user)
-  + delete(id, user)
-}
-class ReplyService {
-  + findByThread(threadId): List<Reply>
-  + create(threadId, content, user, anonymousNumber): Reply
-}
-class CategoryService
-class ForumApiController
-class AuthController
-class ThreadController
-class RegistrationForm
-class ThreadForm
-class ReplyForm
-class ThreadResponse
-class ReplyResponse
-class UserResponse
-interface UserRepository
-interface CategoryRepository
-interface ThreadRepository
-interface ReplyRepository
-
-User "1" -- "0..*" Thread : cria
-Category "1" -- "0..*" Thread : organiza
-User "0..1" -- "0..*" Reply : escreve
-Thread "1" *-- "0..*" Reply : respostas
-AnonymousNumberService ..> Reply : identifica sessão anônima
-ForumApiController ..> CategoryService
-ForumApiController ..> ThreadService
-ForumApiController ..> UserService
-AuthController ..> UserService
-AuthController ..> RegistrationForm
-ThreadController ..> ThreadService
-ThreadController ..> ReplyService
-ThreadController ..> AnonymousNumberService
-ThreadController ..> ThreadForm
-ThreadController ..> ReplyForm
-ThreadController ..> ThreadResponse
-ThreadController ..> ReplyResponse
-ForumApiController ..> UserResponse
-UserService ..> UserRepository
-ThreadService ..> ThreadRepository
-ThreadService ..> CategoryRepository
-ReplyService ..> ReplyRepository
-ReplyService ..> ThreadRepository
-CategoryService ..> CategoryRepository
-UserRepository ..> User
-CategoryRepository ..> Category
-ThreadRepository ..> Thread
-ReplyRepository ..> Reply
-@enduml
+    User "1" --> "0..*" Thread : cria
+    Category "1" --> "0..*" Thread : organiza
+    User "0..1" --> "0..*" Reply : escreve
+    Thread "1" *-- "0..*" Reply : respostas
+    AnonymousNumberService ..> Reply : identifica sessão anônima
+    ForumApiController ..> CategoryService
+    ForumApiController ..> ThreadService
+    ForumApiController ..> UserService
+    AuthController ..> UserService
+    AuthController ..> RegistrationForm
+    ThreadController ..> ThreadService
+    ThreadController ..> ReplyService
+    ThreadController ..> AnonymousNumberService
+    ThreadController ..> ThreadForm
+    ThreadController ..> ReplyForm
+    ThreadController ..> ThreadResponse
+    ThreadController ..> ReplyResponse
+    ForumApiController ..> UserResponse
+    UserService ..> UserRepository
+    ThreadService ..> ThreadRepository
+    ThreadService ..> CategoryRepository
+    ReplyService ..> ReplyRepository
+    ReplyService ..> ThreadRepository
+    CategoryService ..> CategoryRepository
+    UserRepository ..> User
+    CategoryRepository ..> Category
+    ThreadRepository ..> Thread
+    ReplyRepository ..> Reply
 ```
 
 ### Diagrama de usuário (fluxo de navegação)
 
-```plantuml
-@startuml
-start
-:Abre a página inicial;
-:Vê discussões e categorias;
-if (Quer criar uma discussão?) then (sim)
-  if (Está com a conta conectada?) then (sim)
-    :Escolhe categoria e escreve;
-    :Publica a discussão;
-  else (não)
-    :Cria conta ou entra;
-    :Escolhe categoria e escreve;
-    :Publica a discussão;
-  endif
-else (não)
-  :Abre uma discussão;
-endif
-if (Quer responder?) then (sim)
-  if (Está com a conta conectada?) then (sim)
-    :Responde com o perfil;
-  else (não)
-    :Recebe o número anônimo da sessão;
-    :Responde sem entrar;
-  endif
-endif
-stop
-@enduml
+```mermaid
+flowchart TD
+    Inicio([Abre a página inicial]) --> Lista[Vê discussões e categorias]
+    Lista --> Criar{Quer criar uma discussão?}
+    Criar -- Sim --> Conectado{Está com a conta conectada?}
+    Conectado -- Sim --> Escrever[Escolhe categoria e escreve]
+    Conectado -- Não --> Entrar[Cria conta ou entra]
+    Entrar --> Escrever
+    Escrever --> Publicar[Publica a discussão]
+    Criar -- Não --> Abrir[Abre uma discussão]
+    Publicar --> Responder{Quer responder?}
+    Abrir --> Responder
+    Responder -- Sim --> ContaResposta{Está com a conta conectada?}
+    ContaResposta -- Sim --> Perfil[Responde com o perfil]
+    ContaResposta -- Não --> Numero[Recebe o número anônimo da sessão]
+    Numero --> Anonima[Responde sem entrar]
+    Perfil --> Fim([Fim])
+    Anonima --> Fim
+    Responder -- Não --> Fim
 ```
 
 ### Diagrama de casos de uso
 
-```plantuml
-@startuml
-left to right direction
-actor Visitante
-actor Membro
-Membro --|> Visitante
+```mermaid
+flowchart LR
+    Visitante([Visitante])
+    Membro([Membro])
+    Membro -->|também pode agir como| Visitante
 
-rectangle "Ponto de Encontro" {
-  usecase "Ver discussões" as UC1
-  usecase "Filtrar por categoria" as UC2
-  usecase "Ver respostas" as UC3
-  usecase "Responder anonimamente" as UC4
-  usecase "Criar conta" as UC5
-  usecase "Entrar / sair" as UC6
-  usecase "Criar discussão" as UC7
-  usecase "Editar própria discussão" as UC8
-  usecase "Excluir própria discussão" as UC9
-  usecase "Ver perfil" as UC10
-  usecase "Responder como membro" as UC11
-}
+    subgraph Forum["Ponto de Encontro"]
+        UC1([Ver discussões])
+        UC2([Filtrar por categoria])
+        UC3([Ver respostas])
+        UC4([Responder anonimamente])
+        UC5([Criar conta])
+        UC6([Entrar ou sair])
+        UC7([Criar discussão])
+        UC8([Editar própria discussão])
+        UC9([Excluir própria discussão])
+        UC10([Ver perfil])
+        UC11([Responder como membro])
+    end
 
-Visitante --> UC1
-Visitante --> UC2
-Visitante --> UC3
-Visitante --> UC4
-Visitante --> UC5
-Visitante --> UC10
-Membro --> UC6
-Membro --> UC7
-Membro --> UC8
-Membro --> UC9
-Membro --> UC11
-@enduml
+    Visitante --> UC1
+    Visitante --> UC2
+    Visitante --> UC3
+    Visitante --> UC4
+    Visitante --> UC5
+    Visitante --> UC10
+    Membro --> UC6
+    Membro --> UC7
+    Membro --> UC8
+    Membro --> UC9
+    Membro --> UC11
 ```
 
 ### Diagrama de sequência — resposta anônima
 
-```plantuml
-@startuml
-actor Visitante
-participant "HTML estático + app.js" as Frontend
-participant "ThreadController (API)" as Controller
-participant "AnonymousNumberService" as NumberService
-participant "ReplyService" as ReplyService
-participant "ThreadRepository" as ThreadRepository
-participant "ReplyRepository" as ReplyRepository
-database PostgreSQL
+```mermaid
+sequenceDiagram
+    actor Visitante
+    participant Frontend as HTML estático + app.js
+    participant Controller as ThreadController (API)
+    participant NumberService as AnonymousNumberService
+    participant ReplyService
+    participant ThreadRepository
+    participant ReplyRepository
+    participant PostgreSQL
 
-Visitante -> Frontend: envia resposta
-Frontend -> Controller: POST /api/threads/{id}/replies
-Controller -> NumberService: getNumber(sessão)
-alt sessão ainda sem número
-  NumberService -> NumberService: sorteia número (100..999)
-  NumberService -> Controller: guarda e devolve número
-else sessão já tem número
-  NumberService -> Controller: devolve número existente
-end
-Controller -> ReplyService: create(discussão, texto, null, número)
-ReplyService -> ThreadRepository: findById(id)
-ThreadRepository -> PostgreSQL: busca discussão
-PostgreSQL --> ThreadRepository: discussão
-ThreadRepository --> ReplyService: discussão
-ReplyService -> ReplyRepository: save(resposta)
-ReplyRepository -> PostgreSQL: INSERT em replies
-PostgreSQL --> ReplyRepository: resposta salva
-ReplyRepository --> ReplyService: resposta
-ReplyService --> Controller: resposta criada
-Controller --> Frontend: resposta criada (JSON)
-Frontend --> Visitante: mostra a resposta com o número da sessão
-@enduml
+    Visitante->>Frontend: envia resposta
+    Frontend->>Controller: POST /api/threads/{id}/replies
+    Controller->>NumberService: getNumber(sessão)
+    alt sessão ainda sem número
+        NumberService->>NumberService: sorteia número (100..999)
+        NumberService-->>Controller: guarda e devolve número
+    else sessão já tem número
+        NumberService-->>Controller: devolve número existente
+    end
+    Controller->>ReplyService: create(discussão, texto, null, número)
+    ReplyService->>ThreadRepository: findById(id)
+    ThreadRepository->>PostgreSQL: busca discussão
+    PostgreSQL-->>ThreadRepository: discussão
+    ThreadRepository-->>ReplyService: discussão
+    ReplyService->>ReplyRepository: save(resposta)
+    ReplyRepository->>PostgreSQL: INSERT em replies
+    PostgreSQL-->>ReplyRepository: resposta salva
+    ReplyRepository-->>ReplyService: resposta
+    ReplyService-->>Controller: resposta criada
+    Controller-->>Frontend: resposta criada (JSON)
+    Frontend-->>Visitante: mostra a resposta com o número da sessão
 ```
