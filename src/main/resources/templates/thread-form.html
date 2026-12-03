@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${pageTitle} + ' · Ponto de Encontro'">Discussão</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: nav}"></div>
+<main class="form-page">
+    <section class="form-card form-card-wide">
+        <p class="eyebrow">SUA VOZ TEM ESPAÇO AQUI</p>
+        <h1 th:text="${pageTitle}">Nova discussão</h1>
+        <form th:object="${threadForm}" method="post"
+              th:action="${threadId == null} ? @{/threads} : @{/threads/{id}/edit(id=${threadId})}">
+            <label for="title">Título</label>
+            <input id="title" th:field="*{title}" maxlength="120" required>
+            <small class="field-error" th:errors="*{title}"></small>
+            <label for="categoryId">Assunto</label>
+            <select id="categoryId" th:field="*{categoryId}" required>
+                <option value="">Escolha uma categoria</option>
+                <option th:each="category : ${categories}" th:value="${category.id}"
+                        th:text="${category.name}">Geral</option>
+            </select>
+            <small class="field-error" th:errors="*{categoryId}"></small>
+            <label for="content">O que você quer compartilhar?</label>
+            <textarea id="content" th:field="*{content}" rows="8" maxlength="5000" required></textarea>
+            <small class="field-error" th:errors="*{content}"></small>
+            <div class="form-actions">
+                <a class="button button-quiet" th:href="@{/}">Cancelar</a>
+                <button class="button" type="submit">Salvar discussão</button>
+            </div>
+        </form>
+    </section>
+</main>
+</body>
+</html>
