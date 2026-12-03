@@ -16,7 +16,8 @@ Um fórum pequeno para compartilhar assuntos e conversar. Este projeto foi feito
 - Java 21
 - Spring Boot 4.2.0 (release estável)
 - Maven
-- Spring MVC, Thymeleaf, Spring Security e Spring Data JPA
+- Spring MVC (API REST), Spring Security e Spring Data JPA
+- HTML estático com Tailwind CSS e JavaScript simples para chamar a API
 - PostgreSQL
 - Docker Compose
 - JUnit 5 e Mockito
@@ -30,6 +31,8 @@ docker compose up --build
 ```
 
 Abra <http://localhost:8080>. O Compose sobe o PostgreSQL, espera o banco ficar pronto e depois inicia o fórum. Para parar, use `Ctrl+C`; para remover os containers, rode `docker compose down`. Os dados do banco ficam no volume `dados-forum`.
+
+As telas ficam em `src/main/resources/static`. Não usamos Thymeleaf nem framework de front-end: o navegador abre os arquivos HTML prontos, estilizados com Tailwind CSS, e o JavaScript em `static/js/app.js` só busca e envia dados para a API. O Tailwind Browser CDN precisa de internet no navegador.
 
 Também dá para iniciar só o banco com `docker compose up -d banco` e executar a aplicação pela IDE ou com Maven:
 
@@ -105,9 +108,6 @@ class Reply {
   + getAuthorName(): String
 }
 
-class ForumApplication {
-  + main(args): void
-}
 class AnonymousNumberService {
   + getNumber(session): int
 }
@@ -127,14 +127,15 @@ class ReplyService {
   + create(threadId, content, user, anonymousNumber): Reply
 }
 class CategoryService
-class CurrentUserAdvice
-class HomeController
+class ForumApiController
 class AuthController
 class ThreadController
-class ProfileController
 class RegistrationForm
 class ThreadForm
 class ReplyForm
+class ThreadResponse
+class ReplyResponse
+class UserResponse
 interface UserRepository
 interface CategoryRepository
 interface ThreadRepository
@@ -145,20 +146,19 @@ Category "1" -- "0..*" Thread : organiza
 User "0..1" -- "0..*" Reply : escreve
 Thread "1" *-- "0..*" Reply : respostas
 AnonymousNumberService ..> Reply : identifica sessão anônima
-ForumApplication ..> HomeController
-CurrentUserAdvice ..> UserService
-HomeController ..> ThreadService
-HomeController ..> CategoryService
+ForumApiController ..> CategoryService
+ForumApiController ..> ThreadService
+ForumApiController ..> UserService
 AuthController ..> UserService
 AuthController ..> RegistrationForm
 ThreadController ..> ThreadService
 ThreadController ..> ReplyService
-ThreadController ..> CategoryService
 ThreadController ..> AnonymousNumberService
 ThreadController ..> ThreadForm
 ThreadController ..> ReplyForm
-ProfileController ..> UserService
-ProfileController ..> ThreadService
+ThreadController ..> ThreadResponse
+ThreadController ..> ReplyResponse
+ForumApiController ..> UserResponse
 UserService ..> UserRepository
 ThreadService ..> ThreadRepository
 ThreadService ..> CategoryRepository
@@ -245,14 +245,16 @@ Membro --> UC11
 ```plantuml
 @startuml
 actor Visitante
-participant "ThreadController" as Controller
+participant "HTML estático + app.js" as Frontend
+participant "ThreadController (API)" as Controller
 participant "AnonymousNumberService" as NumberService
 participant "ReplyService" as ReplyService
 participant "ThreadRepository" as ThreadRepository
 participant "ReplyRepository" as ReplyRepository
 database PostgreSQL
 
-Visitante -> Controller: envia resposta
+Visitante -> Frontend: envia resposta
+Frontend -> Controller: POST /api/threads/{id}/replies
 Controller -> NumberService: getNumber(sessão)
 alt sessão ainda sem número
   NumberService -> NumberService: sorteia número (100..999)
@@ -270,6 +272,7 @@ ReplyRepository -> PostgreSQL: INSERT em replies
 PostgreSQL --> ReplyRepository: resposta salva
 ReplyRepository --> ReplyService: resposta
 ReplyService --> Controller: resposta criada
-Controller --> Visitante: redireciona para a conversa
+Controller --> Frontend: resposta criada (JSON)
+Frontend --> Visitante: mostra a resposta com o número da sessão
 @enduml
 ```

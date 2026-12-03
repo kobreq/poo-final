@@ -7,6 +7,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
@@ -16,17 +17,23 @@ public class SecurityConfig {
     SecurityFilterChain securityFilterChain(HttpSecurity http, UserService userService) throws Exception {
         return http
                 .userDetailsService(userService)
+                .csrf(csrf -> csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/", "/register", "/login", "/css/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/threads/{id:[0-9]+}", "/users/*").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/threads/*/replies").permitAll()
+                        .requestMatchers("/", "/*.html", "/js/**", "/api/csrf", "/api/auth/register",
+                                "/api/auth/login", "/favicon.ico").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/threads/*/replies").permitAll()
                         .anyRequest().authenticated())
                 .formLogin(form -> form
-                        .loginPage("/login")
+                        .loginPage("/login.html")
+                        .loginProcessingUrl("/api/auth/login")
                         .usernameParameter("username")
-                        .defaultSuccessUrl("/", true)
+                        .successHandler((request, response, authentication) -> response.setStatus(204))
+                        .failureHandler((request, response, exception) -> response.sendError(401))
                         .permitAll())
-                .logout(logout -> logout.logoutSuccessUrl("/"))
+                .logout(logout -> logout
+                        .logoutUrl("/api/auth/logout")
+                        .logoutSuccessHandler((request, response, authentication) -> response.setStatus(204)))
                 .build();
     }
 

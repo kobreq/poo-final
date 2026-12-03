@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Criar conta · Ponto de Encontro</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script defer src="/js/app.js"></script>
+</head>
+<body data-page="register" class="min-h-screen bg-stone-50 text-slate-800">
+<header id="site-header"></header>
+<main class="mx-auto max-w-md px-5 py-10">
+    <section class="rounded-xl border border-stone-200 bg-white p-8 shadow-sm">
+        <p class="text-xs font-bold uppercase tracking-widest text-emerald-700">Faça parte da comunidade</p>
+        <h1 class="mt-2 text-3xl font-bold">Crie sua conta</h1>
+        <p class="mt-2 text-slate-500">Uma conta permite começar discussões e manter seu perfil.</p>
+        <p id="form-message" role="alert" class="mt-4 hidden rounded-lg bg-red-50 p-3 text-sm text-red-800"></p>
+        <form id="register-form" class="mt-5 space-y-4">
+            <label class="block text-sm font-semibold">Nome de usuário
+                <input name="username" minlength="3" maxlength="40" autocomplete="username" required class="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2.5 font-normal">
+            </label>
+            <label class="block text-sm font-semibold">E-mail
+                <input name="email" type="email" autocomplete="email" required class="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2.5 font-normal">
+            </label>
+            <label class="block text-sm font-semibold">Senha
+                <input name="password" type="password" minlength="6" maxlength="72" autocomplete="new-password" required class="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2.5 font-normal">
+            </label>
+            <label class="block text-sm font-semibold">Confirme a senha
+                <input name="confirmPassword" type="password" autocomplete="new-password" required class="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2.5 font-normal">
+            </label>
+            <button class="w-full rounded-lg bg-emerald-800 px-4 py-3 font-semibold text-white hover:bg-emerald-900">Criar conta</button>
+        </form>
+        <p class="mt-5 text-center text-sm text-slate-600">Já tem uma conta? <a href="/login.html" class="font-semibold text-emerald-800 hover:underline">Entrar</a></p>
+    </section>
+</main>
+</body>
+</html>

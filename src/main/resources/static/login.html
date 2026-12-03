@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Entrar · Ponto de Encontro</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script defer src="/js/app.js"></script>
+</head>
+<body data-page="login" class="min-h-screen bg-stone-50 text-slate-800">
+<header id="site-header"></header>
+<main class="mx-auto max-w-md px-5 py-12">
+    <section class="rounded-xl border border-stone-200 bg-white p-8 shadow-sm">
+        <p class="text-xs font-bold uppercase tracking-widest text-emerald-700">Bem-vinda(o) de volta</p>
+        <h1 class="mt-2 text-3xl font-bold">Entrar na sua conta</h1>
+        <p class="mt-2 text-slate-500">Use seu nome de usuário ou e-mail para continuar.</p>
+        <p id="registered-message" class="mt-4 hidden rounded-lg bg-green-50 p-3 text-sm text-green-800">Conta criada! Agora você já pode entrar.</p>
+        <p id="form-message" role="alert" class="mt-4 hidden rounded-lg bg-red-50 p-3 text-sm text-red-800"></p>
+        <form id="login-form" class="mt-5 space-y-4">
+            <label class="block text-sm font-semibold">Nome de usuário ou e-mail
+                <input name="username" autocomplete="username" required class="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2.5 font-normal focus:border-emerald-700 focus:outline-none">
+            </label>
+            <label class="block text-sm font-semibold">Senha
+                <input name="password" type="password" autocomplete="current-password" required class="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2.5 font-normal focus:border-emerald-700 focus:outline-none">
+            </label>
+            <button class="w-full rounded-lg bg-emerald-800 px-4 py-3 font-semibold text-white hover:bg-emerald-900">Entrar</button>
+        </form>
+        <p class="mt-5 text-center text-sm text-slate-600">Ainda não tem conta? <a href="/register.html" class="font-semibold text-emerald-800 hover:underline">Criar uma agora</a></p>
+    </section>
+</main>
+</body>
+</html>

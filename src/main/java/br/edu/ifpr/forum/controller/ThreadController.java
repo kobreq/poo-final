@@ -1,89 +1,94 @@
 package br.edu.ifpr.forum.controller;
 
 import br.edu.ifpr.forum.dto.ReplyForm;
+import br.edu.ifpr.forum.dto.ReplyResponse;
 import br.edu.ifpr.forum.dto.ThreadForm;
+import br.edu.ifpr.forum.dto.ThreadResponse;
 import br.edu.ifpr.forum.model.Thread;
 import br.edu.ifpr.forum.model.User;
 import br.edu.ifpr.forum.service.AnonymousNumberService;
-import br.edu.ifpr.forum.service.CategoryService;
 import br.edu.ifpr.forum.service.ReplyService;
 import br.edu.ifpr.forum.service.ThreadService;
 import br.edu.ifpr.forum.service.UserService;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-@Controller
-@RequestMapping("/threads")
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/threads")
 public class ThreadController {
 
     private final ThreadService threadService;
     private final ReplyService replyService;
-    private final CategoryService categoryService;
     private final UserService userService;
     private final AnonymousNumberService anonymousNumberService;
 
     public ThreadController(ThreadService threadService, ReplyService replyService,
-                            CategoryService categoryService, UserService userService,
-                            AnonymousNumberService anonymousNumberService) {
+                            UserService userService, AnonymousNumberService anonymousNumberService) {
         this.threadService = threadService;
         this.replyService = replyService;
-        this.categoryService = categoryService;
         this.userService = userService;
         this.anonymousNumberService = anonymousNumberService;
     }
 
-    @GetMapping("/new")
-    public String newThread(Model model) {
-        model.addAttribute("threadForm", new ThreadForm());
-        model.addAttribute("categories", categoryService.findAll());
-        model.addAttribute("pageTitle", "Nova discussão");
-        return "thread-form";
-    }
-
-    @PostMapping
-    public String create(@Valid @ModelAttribute ThreadForm threadForm, BindingResult result,
-                         Authentication authentication, Model model) {
-        if (result.hasErrors()) {
-            model.addAttribute("categories", categoryService.findAll());
-            model.addAttribute("pageTitle", "Nova discussão");
-            return "thread-form";
-        }
-        Thread thread = threadService.create(threadForm.getTitle(), threadForm.getContent(),
-                threadForm.getCategoryId(), userService.findByLogin(authentication.getName()));
-        return "redirect:/threads/" + thread.getId();
+    @GetMapping
+    public List<ThreadResponse> list(@RequestParam(required = false) String categoria) {
+        return threadService.findAll(categoria).stream().map(ThreadResponse::from).toList();
     }
 
     @GetMapping("/{id}")
-    public String detail(@PathVariable Long id, Model model) {
-        Thread thread = threadService.findById(id);
-        model.addAttribute("thread", thread);
-        model.addAttribute("replies", replyService.findByThread(id));
-        model.addAttribute("replyForm", new ReplyForm());
-        return "thread-detail";
+    public ThreadResponse detail(@PathVariable Long id) {
+        return ThreadResponse.from(threadService.findById(id));
+    }
+
+    @PostMapping
+    public ResponseEntity<ThreadResponse> create(@Valid @RequestBody ThreadForm form,
+                                                 Authentication authentication) {
+        User user = userService.findByLogin(authentication.getName());
+        Thread thread = threadService.create(form.getTitle(), form.getContent(), form.getCategoryId(), user);
+        return ResponseEntity.status(HttpStatus.CREATED).body(ThreadResponse.from(thread));
+    }
+
+    @PutMapping("/{id}")
+    public ThreadResponse edit(@PathVariable Long id, @Valid @RequestBody ThreadForm form,
+                               Authentication authentication) {
+        User user = userService.findByLogin(authentication.getName());
+        requireOwner(id, user);
+        threadService.update(id, form.getTitle(), form.getContent(), form.getCategoryId(), user);
+        return ThreadResponse.from(threadService.findById(id));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable Long id, Authentication authentication) {
+        User user = userService.findByLogin(authentication.getName());
+        requireOwner(id, user);
+        threadService.delete(id, user);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{id}/replies")
+    public List<ReplyResponse> replies(@PathVariable Long id) {
+        threadService.findById(id);
+        return replyService.findByThread(id).stream().map(ReplyResponse::from).toList();
     }
 
     @PostMapping("/{id}/replies")
-    public String reply(@PathVariable Long id, @Valid @ModelAttribute ReplyForm replyForm,
-                        BindingResult result, Authentication authentication, HttpSession session,
-                        Model model) {
-        if (result.hasErrors()) {
-            Thread thread = threadService.findById(id);
-            model.addAttribute("thread", thread);
-            model.addAttribute("replies", replyService.findByThread(id));
-            return "thread-detail";
-        }
-
+    public ResponseEntity<ReplyResponse> reply(@PathVariable Long id, @Valid @RequestBody ReplyForm form,
+                                               Authentication authentication, HttpSession session) {
         User user = null;
         Integer anonymousNumber = null;
         if (authentication != null && authentication.isAuthenticated()
@@ -92,52 +97,16 @@ public class ThreadController {
         } else {
             anonymousNumber = anonymousNumberService.getNumber(session);
         }
-        replyService.create(id, replyForm.getContent(), user, anonymousNumber);
-        return "redirect:/threads/" + id + "#respostas";
+
+        var reply = replyService.create(id, form.getContent(), user, anonymousNumber);
+        return ResponseEntity.status(HttpStatus.CREATED).body(ReplyResponse.from(reply));
     }
 
-    @GetMapping("/{id}/edit")
-    public String editPage(@PathVariable Long id, Authentication authentication, Model model) {
-        Thread thread = findOwnedThread(id, authentication);
-        ThreadForm form = new ThreadForm();
-        form.setTitle(thread.getTitle());
-        form.setContent(thread.getContent());
-        form.setCategoryId(thread.getCategory().getId());
-        model.addAttribute("threadForm", form);
-        model.addAttribute("categories", categoryService.findAll());
-        model.addAttribute("pageTitle", "Editar discussão");
-        model.addAttribute("threadId", id);
-        return "thread-form";
-    }
-
-    @PostMapping("/{id}/edit")
-    public String edit(@PathVariable Long id, @Valid @ModelAttribute ThreadForm threadForm,
-                       BindingResult result, Authentication authentication, Model model) {
-        findOwnedThread(id, authentication);
-        if (result.hasErrors()) {
-            model.addAttribute("categories", categoryService.findAll());
-            model.addAttribute("pageTitle", "Editar discussão");
-            model.addAttribute("threadId", id);
-            return "thread-form";
-        }
-        threadService.update(id, threadForm.getTitle(), threadForm.getContent(),
-                threadForm.getCategoryId(), userService.findByLogin(authentication.getName()));
-        return "redirect:/threads/" + id;
-    }
-
-    @PostMapping("/{id}/delete")
-    public String delete(@PathVariable Long id, Authentication authentication) {
-        User user = userService.findByLogin(authentication.getName());
-        threadService.delete(id, user);
-        return "redirect:/";
-    }
-
-    private Thread findOwnedThread(Long id, Authentication authentication) {
+    private void requireOwner(Long id, User user) {
         Thread thread = threadService.findById(id);
-        User user = userService.findByLogin(authentication.getName());
         if (!thread.getUser().getId().equals(user.getId())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Você não pode alterar esta discussão.");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Você só pode alterar suas próprias discussões.");
         }
-        return thread;
     }
 }

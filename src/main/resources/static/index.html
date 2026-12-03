@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ponto de Encontro</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script defer src="/js/app.js"></script>
+</head>
+<body data-page="home" class="min-h-screen bg-stone-50 text-slate-800">
+<header id="site-header"></header>
+<main class="mx-auto max-w-6xl px-5 py-8">
+    <section class="rounded-2xl bg-emerald-950 px-7 py-12 text-white md:px-12">
+        <p class="text-sm font-bold uppercase tracking-[.2em] text-emerald-200">Um fórum para todo mundo</p>
+        <h1 class="mt-3 max-w-2xl text-4xl font-bold tracking-tight md:text-5xl">Ideias ficam melhores quando a gente conversa.</h1>
+        <p class="mt-4 max-w-xl text-emerald-100">Compartilhe uma pergunta, conte uma experiência ou participe da conversa.</p>
+        <a id="start-link" href="/register.html" class="mt-6 inline-block rounded-lg bg-amber-200 px-5 py-3 font-semibold text-emerald-950 hover:bg-amber-100">Faça parte da conversa</a>
+    </section>
+    <div class="mt-10 grid gap-8 md:grid-cols-[1fr_270px]">
+        <section>
+            <div class="mb-5 flex items-end justify-between">
+                <div><p class="text-xs font-bold uppercase tracking-widest text-emerald-700">Comunidade</p><h2 class="mt-1 text-2xl font-bold">Discussões recentes</h2></div>
+                <a id="new-thread-link" href="/thread-form.html" class="hidden font-semibold text-emerald-800 hover:underline">+ Nova discussão</a>
+            </div>
+            <div id="thread-list" class="space-y-4"></div>
+        </section>
+        <aside class="h-fit rounded-xl border border-stone-200 bg-white p-5">
+            <h2 class="mb-3 text-lg font-bold">Assuntos</h2>
+            <div id="category-list" class="space-y-1"></div>
+            <div class="mt-5 border-t border-stone-200 pt-4 text-sm">
+                <strong>Quer só conversar?</strong>
+                <p class="mt-1 text-slate-500">Você pode responder sem criar conta. Um número anônimo acompanha suas respostas nesta sessão.</p>
+            </div>
+        </aside>
+    </div>
+</main>
+<footer class="mt-12 border-t border-stone-200 px-5 py-6 text-center text-sm text-slate-500">Ponto de Encontro · Um projeto feito para conversar melhor.</footer>
+</body>
+</html>
