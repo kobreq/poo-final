@@ -11,11 +11,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -55,5 +57,45 @@ class ReplyServiceTest {
 
         verify(threadRepository, never()).findById(5L);
         verify(replyRepository, never()).save(any(Reply.class));
+    }
+
+    @Test
+    void letsAReplyAuthorEditTheirReply() {
+        User user = new User("maria", "maria@example.com", "hash");
+        ReflectionTestUtils.setField(user, "id", 7L);
+        Reply reply = new Reply("Resposta antiga", user,
+                new Thread("Título", "Texto", user, new Category("Geral", "geral", "Assuntos gerais")), null);
+        when(replyRepository.findByIdAndThreadIdAndUserId(8L, 5L, 7L)).thenReturn(Optional.of(reply));
+        when(replyRepository.save(reply)).thenReturn(reply);
+
+        Reply updated = replyService.update(5L, 8L, "  Resposta corrigida  ", user);
+
+        assertEquals("Resposta corrigida", updated.getContent());
+        verify(replyRepository).save(reply);
+    }
+
+    @Test
+    void doesNotLetAUserEditSomebodyElsesReply() {
+        User user = new User("ana", "ana@example.com", "hash");
+        ReflectionTestUtils.setField(user, "id", 4L);
+        when(replyRepository.findByIdAndThreadIdAndUserId(8L, 5L, 4L)).thenReturn(Optional.empty());
+
+        assertThrows(IllegalArgumentException.class,
+                () -> replyService.update(5L, 8L, "Texto alterado", user));
+
+        verify(replyRepository, never()).save(any(Reply.class));
+    }
+
+    @Test
+    void letsAReplyAuthorDeleteTheirReply() {
+        User user = new User("maria", "maria@example.com", "hash");
+        ReflectionTestUtils.setField(user, "id", 7L);
+        Reply reply = new Reply("Resposta própria", user,
+                new Thread("Título", "Texto", user, new Category("Geral", "geral", "Assuntos gerais")), null);
+        when(replyRepository.findByIdAndThreadIdAndUserId(8L, 5L, 7L)).thenReturn(Optional.of(reply));
+
+        replyService.delete(5L, 8L, user);
+
+        verify(replyRepository).delete(same(reply));
     }
 }

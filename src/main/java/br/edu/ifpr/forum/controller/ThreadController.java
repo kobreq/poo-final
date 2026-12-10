@@ -4,6 +4,7 @@ import br.edu.ifpr.forum.dto.ReplyForm;
 import br.edu.ifpr.forum.dto.ReplyResponse;
 import br.edu.ifpr.forum.dto.ThreadForm;
 import br.edu.ifpr.forum.dto.ThreadResponse;
+import br.edu.ifpr.forum.model.Reply;
 import br.edu.ifpr.forum.model.Thread;
 import br.edu.ifpr.forum.model.User;
 import br.edu.ifpr.forum.service.AnonymousNumberService;
@@ -102,11 +103,36 @@ public class ThreadController {
         return ResponseEntity.status(HttpStatus.CREATED).body(ReplyResponse.from(reply));
     }
 
+    @PutMapping("/{threadId}/replies/{replyId}")
+    public ReplyResponse editReply(@PathVariable Long threadId, @PathVariable Long replyId,
+                                   @Valid @RequestBody ReplyForm form, Authentication authentication) {
+        User user = userService.findByLogin(authentication.getName());
+        requireReplyOwner(threadId, replyId, user);
+        return ReplyResponse.from(replyService.update(threadId, replyId, form.getContent(), user));
+    }
+
+    @DeleteMapping("/{threadId}/replies/{replyId}")
+    public ResponseEntity<Void> deleteReply(@PathVariable Long threadId, @PathVariable Long replyId,
+                                            Authentication authentication) {
+        User user = userService.findByLogin(authentication.getName());
+        requireReplyOwner(threadId, replyId, user);
+        replyService.delete(threadId, replyId, user);
+        return ResponseEntity.noContent().build();
+    }
+
     private void requireOwner(Long id, User user) {
         Thread thread = threadService.findById(id);
         if (!thread.getUser().getId().equals(user.getId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "Você só pode alterar suas próprias discussões.");
+        }
+    }
+
+    private void requireReplyOwner(Long threadId, Long replyId, User user) {
+        Reply reply = replyService.findById(threadId, replyId);
+        if (reply.getUser() == null || !reply.getUser().getId().equals(user.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Você só pode alterar ou apagar suas próprias respostas.");
         }
     }
 }

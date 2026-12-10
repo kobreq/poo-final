@@ -66,6 +66,18 @@ function threadCard(thread) {
     </article>`;
 }
 
+function replyCard(reply, canEdit) {
+    const edited = reply.updatedAt !== reply.createdAt;
+    return `<article data-reply-id="${reply.id}" class="rounded-xl border border-stone-200 bg-white p-5">
+        <div class="flex items-center gap-2"><span class="flex size-8 items-center justify-center rounded-full bg-emerald-50 text-sm font-bold text-emerald-800">${escapeHtml(reply.authorName.slice(0, 1).toUpperCase())}</span><strong class="text-sm">${escapeHtml(reply.authorName)}</strong><time class="ml-auto text-xs text-slate-500">${dateText(reply.updatedAt)}${edited ? " · editada" : ""}</time></div>
+        <p data-reply-content class="ml-10 mt-3 whitespace-pre-wrap break-words text-sm">${escapeHtml(reply.content)}</p>
+        ${canEdit ? `<div class="ml-10 mt-3 flex gap-4 text-sm">
+            <button type="button" data-edit-reply class="font-semibold text-emerald-800 hover:underline">Editar</button>
+            <button type="button" data-delete-reply class="font-semibold text-red-700 hover:underline">Excluir</button>
+        </div>` : ""}
+    </article>`;
+}
+
 async function loadHeader() {
     const header = document.querySelector("#site-header");
     if (!header) return;
@@ -134,10 +146,7 @@ async function loadThread() {
     </article>`;
     document.querySelector("#reply-count").textContent = `(${replies.length})`;
     document.querySelector("#reply-list").innerHTML = replies.length
-        ? replies.map(reply => `<article class="rounded-xl border border-stone-200 bg-white p-5">
-            <div class="flex items-center gap-2"><span class="flex size-8 items-center justify-center rounded-full bg-emerald-50 text-sm font-bold text-emerald-800">${escapeHtml(reply.authorName.slice(0, 1).toUpperCase())}</span><strong class="text-sm">${escapeHtml(reply.authorName)}</strong><time class="ml-auto text-xs text-slate-500">${dateText(reply.createdAt)}</time></div>
-            <p class="ml-10 mt-3 whitespace-pre-wrap break-words text-sm">${escapeHtml(reply.content)}</p>
-        </article>`).join("")
+        ? replies.map(reply => replyCard(reply, currentUser && reply.userId === currentUser.id)).join("")
         : `<p class="rounded-xl border border-dashed border-stone-300 p-5 text-center text-slate-500">Ainda não tem respostas. Que tal começar?</p>`;
     document.querySelector("#reply-as").textContent = currentUser
         ? `Respondendo como ${currentUser.username}.`
@@ -150,6 +159,49 @@ async function loadThread() {
         } catch (error) {
             showMessage(error.message);
         }
+    });
+    document.querySelectorAll("[data-edit-reply]").forEach(button => {
+        button.addEventListener("click", () => {
+            const article = button.closest("[data-reply-id]");
+            const content = article.querySelector("[data-reply-content]");
+            const form = document.createElement("form");
+            form.className = "ml-10 mt-3";
+            form.innerHTML = `<textarea name="content" rows="3" maxlength="2000" required class="w-full rounded-lg border border-stone-300 px-3 py-2">${escapeHtml(content.textContent)}</textarea>
+                <div class="mt-2 flex gap-3 text-sm">
+                    <button class="rounded-lg bg-emerald-800 px-3 py-1.5 font-semibold text-white">Salvar</button>
+                    <button type="button" data-cancel-edit class="font-semibold text-slate-600">Cancelar</button>
+                </div>`;
+            content.hidden = true;
+            content.insertAdjacentElement("afterend", form);
+            form.addEventListener("submit", async (event) => {
+                event.preventDefault();
+                try {
+                    await api(`/api/threads/${id}/replies/${article.dataset.replyId}`, {
+                        method: "PUT",
+                        body: JSON.stringify({ content: form.elements.content.value })
+                    });
+                    location.reload();
+                } catch (error) {
+                    showMessage(error.message);
+                }
+            });
+            form.querySelector("[data-cancel-edit]").addEventListener("click", () => {
+                form.remove();
+                content.hidden = false;
+            });
+        });
+    });
+    document.querySelectorAll("[data-delete-reply]").forEach(button => {
+        button.addEventListener("click", async () => {
+            if (!confirm("Excluir esta resposta?")) return;
+            const article = button.closest("[data-reply-id]");
+            try {
+                await api(`/api/threads/${id}/replies/${article.dataset.replyId}`, { method: "DELETE" });
+                location.reload();
+            } catch (error) {
+                showMessage(error.message);
+            }
+        });
     });
     document.querySelector("#reply-form").addEventListener("submit", async (event) => {
         event.preventDefault();

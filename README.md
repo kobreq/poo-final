@@ -9,6 +9,8 @@ Um fórum pequeno para compartilhar assuntos e conversar. Este projeto foi feito
 - Criar, editar e apagar as próprias discussões (precisa de uma conta).
 - Responder uma discussão com uma conta ou anonimamente.
 - Ao responder anonimamente, a sessão recebe um número aleatório entre 100 e 999. O número continua igual nas respostas daquela sessão e não é ligado a uma conta.
+- Editar ou apagar as próprias respostas de membro. Respostas anônimas podem ser lidas, mas não editadas nem apagadas.
+- Buscar discussões por palavras no título ou no conteúdo e combinar a busca com uma categoria.
 - Ver o perfil público e as discussões de um membro.
 
 ## Tecnologias
@@ -50,7 +52,7 @@ Por padrão, o banco usa `forum` como nome, usuário e senha. A porta publicada 
 mvn test
 ```
 
-Os testes unitários cobrem a permanência do número anônimo na sessão, a publicação de respostas anônimas e o cadastro com senha criptografada. Não é necessário subir o PostgreSQL para executá-los.
+Os testes unitários cobrem a permanência do número anônimo na sessão, a publicação de respostas anônimas, o gerenciamento de respostas próprias, a proteção das discussões de outros membros e o cadastro com senha criptografada. Não é necessário subir o PostgreSQL para executá-los.
 
 ## Histórias de usuário
 
@@ -60,6 +62,8 @@ Os testes unitários cobrem a permanência do número anônimo na sessão, a pub
 4. **Como membro**, quero criar uma discussão em uma categoria para iniciar uma conversa.<br>**Aceite:** título, conteúdo e categoria são obrigatórios; só um usuário autenticado consegue publicar.
 5. **Como autor**, quero editar ou apagar minha discussão para corrigir ou retirar o que publiquei.<br>**Aceite:** membros diferentes do autor não podem editar nem apagar a discussão.
 6. **Como membro**, quero ter um perfil público para encontrar minhas discussões.<br>**Aceite:** o perfil mostra o nome, a data de entrada e suas discussões.
+7. **Como membro**, quero editar ou apagar minhas respostas para corrigir o que escrevi.<br>**Aceite:** só o autor da resposta consegue alterá-la ou removê-la; respostas anônimas não exibem essas ações.
+8. **Como visitante**, quero buscar palavras nas discussões e combinar a busca com uma categoria.<br>**Aceite:** a lista mostra discussões cujo título ou conteúdo corresponde ao termo, respeitando a categoria selecionada.
 
 ## Diagramas UML
 
@@ -119,6 +123,8 @@ classDiagram
     class ReplyService {
         +findByThread(threadId) List~Reply~
         +create(threadId, content, user, anonymousNumber) Reply
+        +update(threadId, replyId, content, user) Reply
+        +delete(threadId, replyId, user)
     }
     class CategoryService
     class ForumApiController
@@ -216,6 +222,9 @@ flowchart LR
         UC9([Excluir própria discussão])
         UC10([Ver perfil])
         UC11([Responder como membro])
+        UC12([Editar própria resposta])
+        UC13([Excluir própria resposta])
+        UC14([Buscar discussões])
     end
 
     Visitante --> UC1
@@ -224,11 +233,14 @@ flowchart LR
     Visitante --> UC4
     Visitante --> UC5
     Visitante --> UC10
+    Visitante --> UC14
     Membro --> UC6
     Membro --> UC7
     Membro --> UC8
     Membro --> UC9
     Membro --> UC11
+    Membro --> UC12
+    Membro --> UC13
 ```
 
 ### Diagrama de sequência — resposta anônima
