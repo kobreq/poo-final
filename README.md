@@ -179,20 +179,6 @@ classDiagram
     ReplyRepository ..> Reply
 ```
 
-### Diagrama de atores
-
-Este diagrama descreve apenas os papéis e como uma pessoa passa de visitante a participante; as ações do sistema ficam no diagrama de casos de uso.
-
-```mermaid
-flowchart TD
-    Visitante["Visitante<br/>Sem conta autenticada"]
-    Anonimo["Participante anônimo<br/>Visitante que responde e recebe um número de 100 a 999 por sessão"]
-    Membro["Membro cadastrado<br/>Possui conta e perfil público"]
-
-    Visitante -->|responde sem criar conta| Anonimo
-    Visitante -->|cria uma conta e entra| Membro
-```
-
 ### Diagrama de usuário (fluxo de navegação)
 
 ```mermaid
