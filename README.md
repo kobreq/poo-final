@@ -181,32 +181,16 @@ classDiagram
 
 ### Diagrama de atores
 
+Este diagrama descreve apenas os papéis e como uma pessoa passa de visitante a participante; as ações do sistema ficam no diagrama de casos de uso.
+
 ```mermaid
-flowchart LR
-    Visitante([Visitante])
-    Anonimo([Participante anônimo])
-    Membro([Membro cadastrado])
+flowchart TD
+    Visitante["Visitante<br/>Sem conta autenticada"]
+    Anonimo["Participante anônimo<br/>Visitante que responde e recebe um número de 100 a 999 por sessão"]
+    Membro["Membro cadastrado<br/>Possui conta e perfil público"]
 
-    subgraph Forum["Ponto de Encontro"]
-        Ler[Ver discussões e perfis]
-        Buscar[Buscar por texto e categoria]
-        ResponderAnonimo[Responder sem entrar]
-        CriarConta[Criar conta e entrar]
-        GerenciarTopicos[Criar, editar e apagar discussões próprias]
-        ResponderMembro[Responder com o perfil]
-        GerenciarRespostas[Editar e apagar respostas próprias]
-    end
-
-    Visitante --> Ler
-    Visitante --> Buscar
-    Visitante --> CriarConta
-    Visitante -->|participa sem conta| Anonimo
-    Anonimo --> ResponderAnonimo
-    Membro --> Ler
-    Membro --> Buscar
-    Membro --> GerenciarTopicos
-    Membro --> ResponderMembro
-    Membro --> GerenciarRespostas
+    Visitante -->|responde sem criar conta| Anonimo
+    Visitante -->|cria uma conta e entra| Membro
 ```
 
 ### Diagrama de usuário (fluxo de navegação)
