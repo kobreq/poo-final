@@ -179,6 +179,36 @@ classDiagram
     ReplyRepository ..> Reply
 ```
 
+### Diagrama de atores
+
+```mermaid
+flowchart LR
+    Visitante([Visitante])
+    Anonimo([Participante anônimo])
+    Membro([Membro cadastrado])
+
+    subgraph Forum["Ponto de Encontro"]
+        Ler[Ver discussões e perfis]
+        Buscar[Buscar por texto e categoria]
+        ResponderAnonimo[Responder sem entrar]
+        CriarConta[Criar conta e entrar]
+        GerenciarTopicos[Criar, editar e apagar discussões próprias]
+        ResponderMembro[Responder com o perfil]
+        GerenciarRespostas[Editar e apagar respostas próprias]
+    end
+
+    Visitante --> Ler
+    Visitante --> Buscar
+    Visitante --> CriarConta
+    Visitante -->|participa sem conta| Anonimo
+    Anonimo --> ResponderAnonimo
+    Membro --> Ler
+    Membro --> Buscar
+    Membro --> GerenciarTopicos
+    Membro --> ResponderMembro
+    Membro --> GerenciarRespostas
+```
+
 ### Diagrama de usuário (fluxo de navegação)
 
 ```mermaid
