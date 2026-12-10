@@ -21,11 +21,16 @@ public class ThreadService {
         this.categoryRepository = categoryRepository;
     }
 
-    public List<Thread> findAll(String categorySlug) {
-        if (categorySlug == null || categorySlug.isBlank()) {
+    public List<Thread> findAll(String categorySlug, String searchTerm) {
+        String category = categorySlug == null || categorySlug.isBlank() ? null : categorySlug.trim();
+        String search = searchTerm == null || searchTerm.isBlank() ? null : searchTerm.trim();
+        if (search != null) {
+            return threadRepository.search(category, search);
+        }
+        if (category == null) {
             return threadRepository.findAllByOrderByCreatedAtDesc();
         }
-        return threadRepository.findAllByCategorySlugOrderByCreatedAtDesc(categorySlug);
+        return threadRepository.findAllByCategorySlugOrderByCreatedAtDesc(category);
     }
 
     public Thread findById(Long id) {

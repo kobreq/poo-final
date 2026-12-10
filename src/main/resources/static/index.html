@@ -19,9 +19,16 @@
     <div class="mt-10 grid gap-8 md:grid-cols-[1fr_270px]">
         <section>
             <div class="mb-5 flex items-end justify-between">
-                <div><p class="text-xs font-bold uppercase tracking-widest text-emerald-700">Comunidade</p><h2 class="mt-1 text-2xl font-bold">Discussões recentes</h2></div>
+                <div><p class="text-xs font-bold uppercase tracking-widest text-emerald-700">Comunidade</p><h2 id="search-heading" class="mt-1 text-2xl font-bold">Discussões recentes</h2></div>
                 <a id="new-thread-link" href="/thread-form.html" class="hidden font-semibold text-emerald-800 hover:underline">+ Nova discussão</a>
             </div>
+            <form id="search-form" action="/" method="get" class="mb-5 flex flex-wrap gap-2">
+                <input id="search-category" type="hidden" name="categoria">
+                <label for="search-input" class="sr-only">Buscar discussões</label>
+                <input id="search-input" type="search" name="busca" maxlength="100" placeholder="Buscar por palavra..." class="min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-3 py-2.5">
+                <button class="rounded-lg bg-emerald-800 px-4 py-2.5 font-semibold text-white hover:bg-emerald-900">Buscar</button>
+                <a id="clear-search" href="/" class="rounded-lg border border-stone-300 px-4 py-2.5 font-semibold text-slate-600 hover:bg-white">Limpar</a>
+            </form>
             <div id="thread-list" class="space-y-4"></div>
         </section>
         <aside class="h-fit rounded-xl border border-stone-200 bg-white p-5">

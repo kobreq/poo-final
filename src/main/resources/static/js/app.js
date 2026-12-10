@@ -111,16 +111,33 @@ async function loadHeader() {
 }
 
 async function loadHome() {
-    const category = new URLSearchParams(location.search).get("categoria");
-    const query = category ? `?categoria=${encodeURIComponent(category)}` : "";
-    const [threads, categories] = await Promise.all([api(`/api/threads${query}`), api("/api/categories")]);
+    const params = new URLSearchParams(location.search);
+    const category = params.get("categoria");
+    const searchTerm = params.get("busca") || "";
+    const query = new URLSearchParams();
+    if (category) query.set("categoria", category);
+    if (searchTerm.trim()) query.set("busca", searchTerm.trim());
+    const queryText = query.toString();
+    const [threads, categories] = await Promise.all([
+        api(`/api/threads${queryText ? `?${queryText}` : ""}`),
+        api("/api/categories")
+    ]);
     const threadList = document.querySelector("#thread-list");
     threadList.innerHTML = threads.length
         ? threads.map(threadCard).join("")
-        : `<p class="rounded-xl border border-dashed border-stone-300 p-7 text-center text-slate-500">Ainda não tem nenhuma discussão por aqui. Seja a primeira pessoa a começar uma!</p>`;
+        : `<p class="rounded-xl border border-dashed border-stone-300 p-7 text-center text-slate-500">${searchTerm.trim() ? "Nenhuma discussão encontrou esse termo. Tente outras palavras." : "Ainda não tem nenhuma discussão por aqui. Seja a primeira pessoa a começar uma!"}</p>`;
+    document.querySelector("#search-input").value = searchTerm;
+    document.querySelector("#search-category").value = category || "";
+    document.querySelector("#clear-search").href = category
+        ? `/?categoria=${encodeURIComponent(category)}`
+        : "/";
+    if (searchTerm.trim()) {
+        document.querySelector("#search-heading").textContent = "Resultados da busca";
+    }
     const categoryList = document.querySelector("#category-list");
-    categoryList.innerHTML = `<a class="block rounded-lg px-3 py-2 ${!category ? "bg-emerald-50 text-emerald-800" : "hover:bg-stone-50"}" href="/">Todas as conversas</a>`
-        + categories.map(item => `<a class="flex justify-between rounded-lg px-3 py-2 ${category === item.slug ? "bg-emerald-50 text-emerald-800" : "hover:bg-stone-50"}" href="/?categoria=${encodeURIComponent(item.slug)}"><span>${escapeHtml(item.name)}</span><span>→</span></a>`).join("");
+    const searchQuery = searchTerm.trim() ? `&busca=${encodeURIComponent(searchTerm.trim())}` : "";
+    categoryList.innerHTML = `<a class="block rounded-lg px-3 py-2 ${!category ? "bg-emerald-50 text-emerald-800" : "hover:bg-stone-50"}" href="/${searchTerm.trim() ? `?busca=${encodeURIComponent(searchTerm.trim())}` : ""}">Todas as conversas</a>`
+        + categories.map(item => `<a class="flex justify-between rounded-lg px-3 py-2 ${category === item.slug ? "bg-emerald-50 text-emerald-800" : "hover:bg-stone-50"}" href="/?categoria=${encodeURIComponent(item.slug)}${searchQuery}"><span>${escapeHtml(item.name)}</span><span>→</span></a>`).join("");
 }
 
 async function loadThread() {

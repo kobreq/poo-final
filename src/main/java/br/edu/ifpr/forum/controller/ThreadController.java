@@ -47,8 +47,9 @@ public class ThreadController {
     }
 
     @GetMapping
-    public List<ThreadResponse> list(@RequestParam(required = false) String categoria) {
-        return threadService.findAll(categoria).stream().map(ThreadResponse::from).toList();
+    public List<ThreadResponse> list(@RequestParam(required = false) String categoria,
+                                     @RequestParam(required = false) String busca) {
+        return threadService.findAll(categoria, busca).stream().map(ThreadResponse::from).toList();
     }
 
     @GetMapping("/{id}")

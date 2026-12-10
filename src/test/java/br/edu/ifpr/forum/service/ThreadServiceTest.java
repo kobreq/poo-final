@@ -9,12 +9,14 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @ExtendWith(MockitoExtension.class)
 class ThreadServiceTest {
@@ -47,5 +49,23 @@ class ThreadServiceTest {
         assertThrows(IllegalArgumentException.class, () -> threadService.delete(12L, user));
 
         verify(threadRepository, never()).delete(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void searchesTitlesAndContentWithinTheSelectedCategory() {
+        when(threadRepository.search("tecnologia", "spring")).thenReturn(List.of());
+
+        assertEquals(List.of(), threadService.findAll(" tecnologia ", "  spring  "));
+
+        verify(threadRepository).search("tecnologia", "spring");
+    }
+
+    @Test
+    void ignoresABlankSearchAndKeepsTheCategoryFilter() {
+        when(threadRepository.findAllByCategorySlugOrderByCreatedAtDesc("estudos")).thenReturn(List.of());
+
+        assertEquals(List.of(), threadService.findAll("estudos", "  "));
+
+        verify(threadRepository).findAllByCategorySlugOrderByCreatedAtDesc("estudos");
     }
 }

@@ -52,7 +52,7 @@ Por padrão, o banco usa `forum` como nome, usuário e senha. A porta publicada 
 mvn test
 ```
 
-Os testes unitários cobrem a permanência do número anônimo na sessão, a publicação de respostas anônimas, o gerenciamento de respostas próprias, a proteção das discussões de outros membros e o cadastro com senha criptografada. Não é necessário subir o PostgreSQL para executá-los.
+Os testes unitários cobrem a permanência do número anônimo na sessão, a publicação de respostas anônimas, o gerenciamento de respostas próprias, a proteção das discussões de outros membros, a busca por termo/categoria e o cadastro com senha criptografada. Não é necessário subir o PostgreSQL para executá-los.
 
 ## Histórias de usuário
 
@@ -115,7 +115,7 @@ classDiagram
         +loadUserByUsername(login) UserDetails
     }
     class ThreadService {
-        +findAll(categorySlug) List~Thread~
+        +findAll(categorySlug, searchTerm) List~Thread~
         +create(title, content, categoryId, user) Thread
         +update(id, title, content, categoryId, user)
         +delete(id, user)
